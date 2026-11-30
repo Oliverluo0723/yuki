@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { LiveWeather, liveConditions } from './live';
-import { PLACES } from './places';
+import { SAMPLE_PLACES as PLACES } from './places.fixture';
 
 const cur = (o: object) => ({
   current: { time: '2026-11-21T15:00', weather_code: 1, snowfall: 0, ...o },
@@ -96,16 +96,9 @@ test('due：每 15 分鐘一次', async () => {
 });
 
 test('liveConditions：沒有資料就沒有雪', () => {
-  const noon = Date.UTC(2026, 10, 21, 3, 0); // 日本 12:00
-  const night = Date.UTC(2026, 10, 21, 14, 0); // 日本 23:00
-  expect(liveConditions({ kind: 'unavailable' }, noon)).toEqual({
-    amount: 0,
-    windX: 0,
-    gust: 0,
-    wetness: 0.5,
-    isDay: true,
-  });
-  expect(liveConditions({ kind: 'loading' }, night)).toMatchObject({ amount: 0, isDay: false });
+  const none = { amount: 0, windX: 0, windY: 0, gust: 0, wetness: 0.5 };
+  expect(liveConditions({ kind: 'unavailable' })).toEqual(none);
+  expect(liveConditions({ kind: 'loading' })).toEqual(none);
 });
 
 test('liveConditions：有資料就照資料', async () => {
@@ -113,7 +106,7 @@ test('liveConditions：有資料就照資料', async () => {
   const p = live.refresh();
   pending[0].resolve(snowy);
   await p;
-  const c = liveConditions(live.view(), 0);
+  const c = liveConditions(live.view());
   expect(c.amount).toBeGreaterThan(0.5);
   expect(c.wetness).toBe(0); // −6 °C
 });

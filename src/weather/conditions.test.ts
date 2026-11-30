@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { isSnowing, pickHeaviest, toConditions } from './conditions';
 import type { WeatherNow } from './openMeteo';
-import { PLACES } from './places';
+import { SAMPLE_PLACES as PLACES } from './places.fixture';
 
 const w = (o: Partial<WeatherNow>): WeatherNow => ({
   time: '2026-11-21T15:00',
@@ -34,17 +34,24 @@ test('amount', () => {
   expect(a({ snowfall: 5, weatherCode: 75 })).toBe(1);
 });
 
-test('windX：風向是吹來的方向，觀眾面向北', () => {
-  const x = (dir: number, speed: number) =>
-    toConditions(w({ windDirection: dir, windSpeed: speed })).windX;
-  expect(x(270, 20)).toBeCloseTo(1, 3); // 西風 20 km/h → 往右斜 45°
-  expect(x(90, 20)).toBeCloseTo(-1, 3);
-  expect(x(0, 50)).toBeCloseTo(0, 3); // 北風：沒有橫向分量
-  expect(x(270, 100)).toBeCloseTo(2.7475, 3); // 上限 70°
-  expect(x(337, 7.3)).toBeCloseTo(0.1125, 3);
+test('風：風向是吹來的方向，觀眾一開始面向北（東是右、北是前）', () => {
+  const at = (dir: number, speed: number) =>
+    toConditions(w({ windDirection: dir, windSpeed: speed }));
+  expect(at(270, 20).windX).toBeCloseTo(1, 3); // 西風 20 km/h → 往右斜 45°
+  expect(at(270, 20).windY).toBeCloseTo(0, 3);
+  expect(at(90, 20).windX).toBeCloseTo(-1, 3);
+  expect(at(0, 20).windX).toBeCloseTo(0, 3); // 北風：雪往你這邊（往後）來
+  expect(at(0, 20).windY).toBeCloseTo(-1, 3);
+  expect(at(180, 20).windY).toBeCloseTo(1, 3); // 南風：雪往前走
+  expect(at(270, 100).windX).toBeCloseTo(2.7475, 3); // 上限 70°
+  // 斜吹：方向保留，大小照總風速壓縮
+  const sw = at(225, 20);
+  expect(Math.hypot(sw.windX, sw.windY)).toBeCloseTo(1, 3);
+  expect(sw.windX).toBeCloseTo(sw.windY, 3);
+  expect(at(0, 0)).toMatchObject({ windX: 0, windY: 0 });
 });
 
-test('gust、wetness、isDay', () => {
+test('gust、wetness', () => {
   expect(toConditions(w({ windSpeed: 7.3, windGusts: 18.7 })).gust).toBeCloseTo(0.38);
   expect(toConditions(w({ windSpeed: 10, windGusts: 100 })).gust).toBe(1);
   expect(toConditions(w({ windSpeed: 10, windGusts: 0 })).gust).toBe(0);
@@ -52,7 +59,6 @@ test('gust、wetness、isDay', () => {
   expect(toConditions(w({ temperature: -2.5 })).wetness).toBeCloseTo(0.5);
   expect(toConditions(w({ temperature: 1.3 })).wetness).toBe(1);
   expect(toConditions(w({ temperature: null })).wetness).toBe(0.5);
-  expect(toConditions(w({ isDay: false })).isDay).toBe(false);
 });
 
 test('pickHeaviest', () => {

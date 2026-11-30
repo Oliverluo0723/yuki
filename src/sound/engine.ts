@@ -129,21 +129,6 @@ export class SnowSound {
     }
   }
 
-  /** 一片雪落定在玻璃上。pan −1…1，wetness 0–1。 */
-  landed(pan: number, wetness: number): void {
-    this.burst({
-      freq: lerp(5200, 1600, wetness) * lerp(0.85, 1.2, Math.random()),
-      gain: 0.12,
-      pan,
-      decay: lerp(0.06, 0.09, Math.random()),
-    });
-  }
-
-  /** 手指把雪融掉：一聲很短的氣音。 */
-  touched(pan: number): void {
-    this.burst({ freq: 3500, gain: 0.05, pan, decay: 0.18, attack: 0.01, type: 'highpass' });
-  }
-
   /** 現在輸出的音量（0–1 左右）。開發時確認聲音真的在播。 */
   level(): number {
     if (!this.ctx || !this.master) return 0;
@@ -159,24 +144,17 @@ export class SnowSound {
     return Math.sqrt(sum / data.length);
   }
 
-  private burst(o: {
-    freq: number;
-    gain: number;
-    pan: number;
-    decay: number;
-    attack?: number;
-    type?: BiquadFilterType;
-  }): void {
+  private burst(o: { freq: number; gain: number; pan: number; decay: number }): void {
     const ctx = this.ctx;
     if (ctx?.state !== 'running' || !this.master || !this.grain) return;
     const now = ctx.currentTime;
-    const attack = o.attack ?? 0.002;
+    const attack = 0.002;
     const length = attack + o.decay + 0.02;
 
     const src = ctx.createBufferSource();
     src.buffer = this.grain;
     const filter = ctx.createBiquadFilter();
-    filter.type = o.type ?? 'bandpass';
+    filter.type = 'bandpass';
     filter.frequency.value = o.freq;
     filter.Q.value = 1.5;
     const env = ctx.createGain();

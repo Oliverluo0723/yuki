@@ -26,19 +26,21 @@ export function toConditions(w: WeatherNow): SnowConditions {
   const fromCm = 1 - (1 - MIN_AMOUNT) * (1 - Math.sqrt(Math.min(w.snowfall, 1)));
   const amount = isSnowing(w) ? Math.max(fromCm, CODE_FLOOR[w.weatherCode] ?? 0) : 0;
 
-  // 風：windDirection 是吹來的方向；假設觀眾面向正北，所以東是畫面右邊
-  const eastward = -Math.sin(w.windDirection * RAD) * w.windSpeed; // km/h
-  // 10 m 高的風速直接換算會讓雪幾乎橫著飛，壓縮成：20 km/h 斜 45°，上限 70°
-  const angle = Math.min(70, (Math.abs(eastward) * 45) / 20);
-  const windX = Math.sign(eastward) * Math.tan(angle * RAD);
+  // 風：windDirection 是吹來的方向，雪往反方向走。假設觀眾一開始面向正北：東是右、北是前
+  const east = -Math.sin(w.windDirection * RAD) * w.windSpeed; // km/h
+  const north = -Math.cos(w.windDirection * RAD) * w.windSpeed;
+  const speed = Math.hypot(east, north);
+  // 10 m 高的風速直接換算會讓雪幾乎橫著飛，壓縮成：20 km/h 斜 45°，上限 70°；方向不變
+  const angle = Math.min(70, (speed * 45) / 20);
+  const scale = Math.tan(angle * RAD) / speed;
 
   return {
     amount,
-    windX,
+    windX: speed > 0 ? east * scale : 0,
+    windY: speed > 0 ? north * scale : 0,
     gust: clamp01((w.windGusts - w.windSpeed) / 30),
     // −5 °C 以下又乾又輕，0 °C 以上又濕又重
     wetness: w.temperature === null ? 0.5 : clamp01((w.temperature + 5) / 5),
-    isDay: w.isDay,
   };
 }
 

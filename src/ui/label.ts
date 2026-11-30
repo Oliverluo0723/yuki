@@ -6,7 +6,7 @@ export function mountLabel(onToggle: () => void): { set(text: string): void } {
   const el = document.createElement('button');
   el.id = 'label';
   el.type = 'button';
-  // 點標籤不算碰玻璃，不能同時把雪融掉
+  // 點標籤不算拖曳，也不算「點一下重設方向」
   el.addEventListener('pointerdown', (e) => e.stopPropagation());
   el.addEventListener('click', onToggle);
   document.body.appendChild(el);

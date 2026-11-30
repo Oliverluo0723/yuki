@@ -1,30 +1,35 @@
 import { expect, test } from 'vitest';
-import { activeCount, adjustBudget } from './budget';
+import { activeCount, adjustBudget, followCount } from './budget';
 
-test('忙不過來就減少，有餘裕就增加，有上下限', () => {
-  expect(adjustBudget(1000, 60, 3)).toBe(1050); // 每格只花 3 ms：加
-  expect(adjustBudget(1000, 60, 12)).toBe(900); // 每格花掉大半：減
-  expect(adjustBudget(1000, 60, 7)).toBe(1000); // 中間：不動
-  expect(adjustBudget(1000, 40, 22)).toBe(900); // 畫不完所以掉幀：減
-  expect(adjustBudget(1790, 60, 3)).toBe(1800);
-  expect(adjustBudget(160, 20, 30)).toBe(150);
+test('幀率高就加，畫不完就減', () => {
+  expect(adjustBudget(10000, 60, 1500, 16000)).toBe(10500);
+  expect(adjustBudget(10000, 45, 1500, 16000)).toBe(9000);
+  expect(adjustBudget(10000, 20, 1500, 16000)).toBe(8800);
+  expect(adjustBudget(15900, 60, 1500, 16000)).toBe(16000);
+  expect(adjustBudget(1600, 20, 1500, 16000)).toBe(1500);
 });
 
-test('省電模式把畫面鎖在 30 fps 時，不能因此把雪砍光', () => {
-  expect(adjustBudget(1000, 30, 4)).toBe(1050); // 手機其實很閒
-  expect(adjustBudget(1000, 30, 25)).toBe(900); // 真的忙不過來
-  let b = 900;
-  for (let i = 0; i < 60; i++) b = adjustBudget(b, 30, 4);
-  expect(b).toBe(1800);
+test('鎖在 30 fps 附近（省電模式）：不動', () => {
+  expect(adjustBudget(10000, 30, 1500, 16000)).toBe(10000);
+  expect(adjustBudget(10000, 32.5, 1500, 16000)).toBe(10000);
 });
 
-test('掉到 24 fps 以下一律減少；不上不下的幀率不亂加', () => {
-  expect(adjustBudget(1000, 20, 2)).toBe(900); // 低於可接受的下限
-  expect(adjustBudget(1000, 45, 3)).toBe(1000); // 不是程式忙，可能是顯示卡：先不加
+test('120 Hz 的螢幕也算有餘裕', () => {
+  expect(adjustBudget(10000, 120, 1500, 16000)).toBe(10500);
 });
 
-test('activeCount', () => {
-  expect(activeCount(0, 1000)).toBe(0);
-  expect(activeCount(0.5, 1000)).toBe(500);
-  expect(activeCount(1, 1000)).toBe(1000);
+test('雪量 → 片數', () => {
+  expect(activeCount(0.5, 9000)).toBe(4500);
+  expect(activeCount(0, 9000)).toBe(0);
+  expect(activeCount(1.2, 9000)).toBe(9000);
+});
+
+test('片數慢慢追上，沒有雪時真的歸零', () => {
+  let n = 1000;
+  n = followCount(n, 2000, 1);
+  expect(n).toBeGreaterThan(1500);
+  expect(n).toBeLessThan(1700);
+  let m = 5;
+  for (let i = 0; i < 300; i++) m = followCount(m, 0, 1 / 60);
+  expect(m).toBe(0);
 });

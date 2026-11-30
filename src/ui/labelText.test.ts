@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { WeatherNow } from '../weather/openMeteo';
-import { PLACES } from '../weather/places';
+import { SAMPLE_PLACES as PLACES } from '../weather/places.fixture';
 import { labelText } from './labelText';
 
 const now = (o: Partial<WeatherNow>): WeatherNow => ({
@@ -18,8 +18,8 @@ const 旭川 = PLACES[1];
 
 test('labelText', () => {
   expect(labelText('free', { kind: 'unavailable' })).toBe('雪');
-  expect(labelText('live', { kind: 'loading' })).toBe('北海道 …');
-  expect(labelText('live', { kind: 'unavailable' })).toBe('讀不到北海道的天氣');
+  expect(labelText('live', { kind: 'loading' })).toBe('札幌 …');
+  expect(labelText('live', { kind: 'unavailable' })).toBe('讀不到札幌的天氣');
   expect(labelText('live', { kind: 'ok', place: 旭川, now: now({}) })).toBe('旭川 14:45 −6°C');
   expect(labelText('live', { kind: 'ok', place: 旭川, now: now({ temperature: 1.3 }) })).toBe(
     '旭川 14:45 1°C',

@@ -43,7 +43,7 @@ export function showEntry(opts: {
   add('p', 'entry-start', '點一下開始');
   if (opts.desktop) {
     add('p', 'entry-small', `這件作品原本是拿在手上看的：${opts.url}`);
-    add('p', 'entry-small', '移動滑鼠，往下捲');
+    add('p', 'entry-small', '按住拖曳，轉頭看看');
   }
   const credit = add('a', 'entry-credit', '天氣資料：Open-Meteo.com') as HTMLAnchorElement;
   credit.href = 'https://open-meteo.com/';

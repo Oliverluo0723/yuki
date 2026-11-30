@@ -1,11 +1,5 @@
-import type { SensedPose, Vec2, Vec3 } from '../types';
-import {
-  downFromGravity,
-  gravityFromAngles,
-  postureFromGravity,
-  readAngles,
-  smoothGravity,
-} from './gravity';
+import type { View } from '../types';
+import { headingOf, readOrientation, tiltUp, turn, viewFromOrientation } from './look';
 
 export type OrientationPermission = 'granted' | 'denied' | 'unsupported';
 
@@ -29,33 +23,31 @@ export function requestOrientation(): Promise<OrientationPermission> {
   );
 }
 
-/** 手機姿態感測器 → 平滑過的重力 → posture 與「下」。 */
+/**
+ * 手機姿態感測器 → 視線。第一次讀到資料時面對的方向就是「前」（路燈在那邊）；
+ * 之後 recenter() 可以把現在面對的方向重新當成「前」。
+ */
 export class OrientationSource {
-  private target: Vec3 | null = null;
-  private smoothed: Vec3 | null = null;
-  private lastDown: Vec2 = { x: 0, y: 1 };
+  private angles: { alpha: number; beta: number; gamma: number } | null = null;
+  private front: number | null = null;
 
   start(): void {
     window.addEventListener('deviceorientation', (e) => {
-      const a = readAngles(e);
-      if (!a) return; // 桌面瀏覽器會發 null 的事件：當作沒有感測器
-      this.target = gravityFromAngles(a.beta, a.gamma);
+      const a = readOrientation(e);
+      if (a) this.angles = a; // 桌面瀏覽器會發 null 的事件：當作沒有感測器
     });
   }
 
-  step(dt: number): void {
-    if (!this.target) return;
-    this.smoothed = this.smoothed ? smoothGravity(this.smoothed, this.target, dt) : this.target;
+  recenter(): void {
+    this.front = null;
   }
 
-  /** 還沒收過有效的感測器資料時回 null。 */
-  current(uprightDeg = 60, flatDeg = 15): SensedPose | null {
-    const s = this.smoothed;
-    if (!s) return null;
-    const len = Math.hypot(s.x, s.y, s.z) || 1;
-    const g = { x: s.x / len, y: s.y / len, z: s.z / len };
-    const angle = screen.orientation?.angle ?? 0;
-    this.lastDown = downFromGravity(g, angle, this.lastDown);
-    return { posture: postureFromGravity(g, uprightDeg, flatDeg), down: this.lastDown };
+  /** 還沒收過有效的感測器資料時回 null。holdDeg：一般拿手機時往後仰的角度，算作平視。 */
+  current(holdDeg: number): View | null {
+    const a = this.angles;
+    if (!a) return null;
+    const raw = viewFromOrientation(a.alpha, a.beta, a.gamma, screen.orientation?.angle ?? 0);
+    if (this.front === null) this.front = headingOf(raw);
+    return tiltUp(turn(raw, -this.front), holdDeg);
   }
 }

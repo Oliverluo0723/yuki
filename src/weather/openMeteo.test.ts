@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { buildUrl, parseResponse } from './openMeteo';
-import { PLACES } from './places';
+import { SAMPLE_PLACES as PLACES } from './places.fixture';
 
 const cur = (o: object) => ({ current: { time: '2026-11-21T15:00', interval: 900, ...o } });
 const SAPPORO = cur({

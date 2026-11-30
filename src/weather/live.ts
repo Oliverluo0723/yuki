@@ -80,11 +80,10 @@ export class LiveWeather {
   }
 }
 
-/** 沒有可用的資料時沒有雪；晝夜改用日本時間（6–18 為晝）。 */
-export function liveConditions(v: LiveView, nowMs: number): SnowConditions {
+/** 沒有可用的資料時沒有雪，也沒有風。 */
+export function liveConditions(v: LiveView): SnowConditions {
   if (v.kind === 'ok') return toConditions(v.now);
-  const jstHour = (new Date(nowMs).getUTCHours() + 9) % 24;
-  return { amount: 0, windX: 0, gust: 0, wetness: 0.5, isDay: jstHour >= 6 && jstHour < 18 };
+  return { amount: 0, windX: 0, windY: 0, gust: 0, wetness: 0.5 };
 }
 
 /** 瀏覽器版的 FetchJson：10 秒逾時，非 2xx 視為失敗。 */
