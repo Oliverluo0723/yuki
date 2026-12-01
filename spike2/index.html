@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no"
+    />
+    <title>Yuki 習作二：札幌的小路</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #05060a;
+        touch-action: none;
+        overscroll-behavior: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #stage {
+        display: flex;
+        justify-content: center;
+        height: 100%;
+      }
+      #stage canvas {
+        display: block;
+      }
+      #entry {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        background: #05060a;
+        color: #c9cfd6;
+        font: 1rem Georgia, 'Noto Serif TC', serif;
+        cursor: pointer;
+        transition: opacity 0.8s ease;
+      }
+      #entry.leaving {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #entry small {
+        opacity: 0.55;
+      }
+      #info {
+        position: fixed;
+        left: 50%;
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        z-index: 5;
+        color: #f2f5fa;
+        font: 12px Georgia, 'Noto Serif TC', serif;
+        letter-spacing: 0.08em;
+        opacity: 0.45;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <div id="entry">
+      <div>習作二：札幌的小路</div>
+      <small>點一下開始</small>
+    </div>
+    <div id="info"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

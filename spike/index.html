@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no"
+    />
+    <title>Yuki 習作：路燈下的雪</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #05060a;
+        touch-action: none;
+        overscroll-behavior: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #stage {
+        display: flex;
+        justify-content: center;
+        height: 100%;
+      }
+      #stage canvas {
+        display: block;
+      }
+      #entry {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        background: #05060a;
+        color: #c9cfd6;
+        font: 1rem Georgia, 'Noto Serif TC', serif;
+        cursor: pointer;
+        transition: opacity 0.8s ease;
+      }
+      #entry.leaving {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #entry small {
+        opacity: 0.55;
+      }
+      #mode {
+        position: fixed;
+        left: 50%;
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        z-index: 5;
+        padding: 14px 22px;
+        border: 0;
+        background: none;
+        color: #f2f5fa;
+        font: 13px Georgia, 'Noto Serif TC', serif;
+        letter-spacing: 0.08em;
+        opacity: 0.5;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <div id="entry">
+      <div>習作：路燈下的雪</div>
+      <small>點一下開始</small>
+    </div>
+    <button id="mode" type="button"></button>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
