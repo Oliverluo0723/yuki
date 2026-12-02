@@ -85,9 +85,8 @@ uniform sampler2D uImg__;
 uniform sampler2D uDepth__;
 uniform vec2 uGrid__;
 uniform vec2 uPhoto__;
-uniform vec4 uCard__;
 uniform float uCut__;
-uniform float uSat__;
+uniform vec4 uCard__;
 `;
 export const PHOTO_VERT = /* glsl */ `#version 300 es
 precision highp float;
@@ -111,9 +110,11 @@ struct Pt {
   float on;
 };
 
-// 這顆點在一張圖上的位置和顏色。on = 0：這張圖上沒有它（被拿掉的白、卡片的位置、或這張圖用不到這麼多點）
-Pt pointOf(int idx, sampler2D img, sampler2D dep, vec2 grid, vec2 photo, vec4 card, float cut, float satDepth,
-           float j0, float j1, float r2) {
+// 這顆點在一張圖上的位置和顏色。on = 0：這張圖上沒有它（被拿掉的白，或這張圖用不到這麼多點）
+// 深度圖是 Depth Anything V2 事先估好的（白 = 近、黑 = 遠）。卡片的位置也留著點：
+// 深度圖裡卡片本來就在最前面，點和清楚的卡片疊在一起，斜著看不會露出洞，飛走時也會跟著飛
+Pt pointOf(int idx, sampler2D img, sampler2D dep, vec2 grid, vec2 photo, vec4 card, float cut, float j0, float j1,
+           float r2) {
   Pt o;
   int gw = int(grid.x);
   if (idx >= gw * int(grid.y)) {
@@ -128,18 +129,11 @@ Pt pointOf(int idx, sampler2D img, sampler2D dep, vec2 grid, vec2 photo, vec4 ca
   float mx = max(c.r, max(c.g, c.b));
   float sat = mx > 0.0 ? (mx - min(c.r, min(c.g, c.b))) / mx : 0.0;
   float white = smoothstep(cut - 0.08, cut, lum) * (1.0 - smoothstep(0.06, 0.18, sat));
-  bool inCard = uv.x > card.x && uv.x < card.z && uv.y > card.y && uv.y < card.w;
-  o.on = (inCard || r2 < white) ? 0.0 : 1.0;
+  o.on = r2 < white ? 0.0 : 1.0;
 
-  // 假的深度：越下面越近；有顏色的地方往前；上半部霧白的地方往後
-  vec3 cd = texture(dep, uv).rgb;
-  float lumD = dot(cd, vec3(0.299, 0.587, 0.114));
-  float mxD = max(cd.r, max(cd.g, cd.b));
-  float satD = mxD > 0.0 ? (mxD - min(cd.r, min(cd.g, cd.b))) / mxD : 0.0;
-  float d = 0.12 + 0.6 * smoothstep(0.3, 1.0, uv.y);
-  d += satDepth * smoothstep(0.15, 0.6, satD) * (1.0 - smoothstep(0.66, 0.8, uv.y));
-  d -= 0.15 * (1.0 - satD) * smoothstep(0.75, 0.95, lumD) * (1.0 - smoothstep(0.45, 0.6, uv.y));
-  d += 0.06 * (lum - 0.5);
+  float d = texture(dep, uv).r;
+  // 卡片整張是一張平的紙：裡面那張小照片在深度圖裡比較遠，不壓平的話斜著看會出現第二張卡片
+  if (uv.x > card.x && uv.x < card.z && uv.y > card.y && uv.y < card.w) d = 1.0;
   o.P = vec3((uv.x - 0.5) * photo.x, (0.5 - d) * uDepthAmt, (0.5 - uv.y) * photo.y);
   o.c = c;
   return o;
@@ -154,8 +148,8 @@ void main() {
   int idx = gl_InstanceID;
   uint id = uint(idx);
   float r0 = rnd(id, 0u), r1 = rnd(id, 1u), r2 = rnd(id, 2u), r3 = rnd(id, 3u), r4 = rnd(id, 4u);
-  Pt A = pointOf(idx, uImgA, uDepthA, uGridA, uPhotoA, uCardA, uCutA, uSatA, r0, r1, r2);
-  Pt B = pointOf(idx, uImgB, uDepthB, uGridB, uPhotoB, uCardB, uCutB, uSatB, r0, r1, r2);
+  Pt A = pointOf(idx, uImgA, uDepthA, uGridA, uPhotoA, uCardA, uCutA, r0, r1, r2);
+  Pt B = pointOf(idx, uImgB, uDepthB, uGridB, uPhotoB, uCardB, uCutB, r0, r1, r2);
 
   // 什麼時候起飛：一塊一塊（雜訊），塊裡再稍微錯開
   vec2 q = vec2(float(idx % int(uGridA.x)), float(idx / int(uGridA.x))) / uGridA;
@@ -214,7 +208,8 @@ out vec2 vUV;
 void main() {
   vec2 t = aPosition.xy * 0.5 + 0.5;
   vUV = vec2(mix(uCard.x, uCard.z, t.x), mix(uCard.w, uCard.y, t.y));
-  vec3 P = vec3((vUV.x - 0.5) * uPhoto.x, (0.5 - 0.86) * uDepthAmt, (0.5 - vUV.y) * uPhoto.y);
+  // 深度圖裡卡片在最前面（= 1），清楚的紙放在它的點前面一點點
+  vec3 P = vec3((vUV.x - 0.5) * uPhoto.x, (0.5 - 1.0) * uDepthAmt - 0.012, (0.5 - vUV.y) * uPhoto.y);
   gl_Position = project(P);
 }
 `;

@@ -40,6 +40,8 @@ const params = new URLSearchParams(location.search);
 /** 測試用的圖，輪流出現。網址 ?img=tree 從樹開始，預設從 1588 開始 */
 interface Pic {
   url: string;
+  /** Depth Anything V2 事先估好的深度（白 = 近），已經照 cropTop 裁過 */
+  depthUrl: string;
   w: number;
   h: number;
   /** 上面裁掉多少（0–1）：1588 是限時動態的截圖，上面那條介面不要 */
@@ -48,27 +50,25 @@ interface Pic {
   card: number[] | null;
   /** 多亮、多沒顏色的點要拿掉。超過 1 = 不拿 */
   cut: number;
-  /** 有顏色的地方往前多少（樹冠） */
-  satDepth: number;
 }
 const PICS: Record<string, Pic> = {
   tree: {
     url: new URL('./tree.png', import.meta.url).href,
+    depthUrl: new URL('./tree.depth.png', import.meta.url).href,
     w: 1630,
     h: 2262,
     cropTop: 0,
     card: [0.4185, 0.462, 0.6974, 0.7775],
     cut: 0.9,
-    satDepth: 0.3,
   },
   '1588': {
     url: new URL('./1588.jpg', import.meta.url).href,
+    depthUrl: new URL('./1588.depth.png', import.meta.url).href,
     w: 1320,
     h: 2342,
     cropTop: 0.075,
     card: null,
     cut: 1.01, // 小熊是白的，不能拿掉白色
-    satDepth: 0,
   },
 };
 const ORDER = params.get('img') === 'tree' ? ['tree', '1588'] : ['1588', 'tree'];
@@ -302,15 +302,13 @@ new p5((p: p5) => {
     const settled = await Promise.allSettled(
       ORDER.map(async (name) => {
         const pic = PICS[name];
-        const img = await p.loadImage(pic.url);
+        const [img, depth] = await Promise.all([p.loadImage(pic.url), p.loadImage(pic.depthUrl)]);
         const top = Math.round(img.height * pic.cropTop);
         const full = img.get(0, top, img.width, img.height - top);
         const photo: [number, number] = [full.width / full.height, 1];
         const grid: [number, number] = [GRID_W, Math.round(GRID_W / photo[0])];
         const color = full.get();
         color.resize(grid[0], grid[1]);
-        const depth = full.get();
-        depth.resize(40, Math.round(40 / photo[0]));
         return { pic, full, color, depth, photo, grid, card: pic.card ?? [2, 2, 2, 2] };
       }),
     );
@@ -416,9 +414,8 @@ new p5((p: p5) => {
       photo.setUniform(`uDepth${k}`, l.depth);
       photo.setUniform(`uGrid${k}`, l.grid);
       photo.setUniform(`uPhoto${k}`, l.photo);
-      photo.setUniform(`uCard${k}`, l.card);
       photo.setUniform(`uCut${k}`, l.pic.cut);
-      photo.setUniform(`uSat${k}`, l.pic.satDepth);
+      photo.setUniform(`uCard${k}`, l.card);
       photo.setUniform(`uSize${k}`, ((l.photo[0] / l.grid[0]) * ctl.size) / 2);
     }
     photo.setUniform('uBox', BOX);
