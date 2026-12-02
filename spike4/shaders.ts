@@ -249,6 +249,8 @@ uniform float uTime;
 uniform float uFall;
 uniform float uStir;
 uniform float uCount;
+/** 札幌的風累積下來的水平位移（常雪模式是 0）：雪往下風處走，從另一邊繞回來 */
+uniform vec2 uDrift;
 out vec2 vL;
 out float vA;
 void main() {
@@ -264,6 +266,10 @@ void main() {
   float sp = 0.55 + 0.45 * r3;
   vec3 P = p0;
   P.z = mod(p0.z + b.z - uFall * sp, 2.0 * b.z) - b.z;
+  P.xy = mod(p0.xy + b.xy + uDrift * sp, 2.0 * b.xy) - b.xy;
+  // 繞回去的那一邊淡進淡出，不會突然冒出來
+  vec2 side = smoothstep(b.xy, b.xy - 0.06, abs(P.xy));
+  float sideA = mix(1.0, side.x * side.y, step(1e-4, dot(uDrift, uDrift)));
   float tt = uTime * (0.35 + 0.3 * r4) + r3 * 6.2831;
   P.xy += 0.035 * vec2(sin(tt), cos(tt * 0.8));
   // 搖過之後的亂流
@@ -272,7 +278,7 @@ void main() {
   P = fold(P, b);
 
   // 碰到上下邊時淡出，繞回去時不會跳
-  vA = smoothstep(-b.z, -b.z + 0.06, P.z) * (1.0 - smoothstep(b.z - 0.06, b.z, P.z));
+  vA = smoothstep(-b.z, -b.z + 0.06, P.z) * (1.0 - smoothstep(b.z - 0.06, b.z, P.z)) * sideA;
   float s = 0.0016 + 0.0024 * r4;
   vL = aPosition.xy;
   gl_Position = project(P + (uR * aPosition.x + uU * aPosition.y) * s);

@@ -7,7 +7,18 @@
             content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no"
         />
         <title>Yuki 習作四：雪景球</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@300;400&family=LXGW+WenKai+TC:wght@300;400&display=swap"
+        />
         <style>
+            /* 字：英文用 Cormorant Garamond，中文落到霞鶩文楷，數字和座標用等寬 */
+            :root {
+                --serif: "Cormorant Garamond", "LXGW WenKai TC", Georgia, serif;
+                --mono: "IBM Plex Mono", "LXGW WenKai TC", ui-monospace, monospace;
+            }
             html,
             body {
                 margin: 0;
@@ -36,7 +47,7 @@
                 gap: 10px;
                 background: #dde1df;
                 color: #5f6866;
-                font-family: Georgia, "Noto Serif TC", serif;
+                font-family: var(--serif);
                 cursor: pointer;
                 transition: opacity 0.8s ease;
             }
@@ -56,6 +67,164 @@
                 margin: 0;
                 font-size: 0.85rem;
                 opacity: 0.7;
+            }
+            #entry .kicker {
+                font-size: 0.7rem;
+                letter-spacing: 0.25em;
+                text-transform: uppercase;
+                opacity: 0.5;
+            }
+            #entry hr {
+                width: 28px;
+                margin: 4px 0 6px;
+                border: 0;
+                border-top: 1px solid currentColor;
+                opacity: 0.35;
+            }
+
+            /* 裝飾：散在畫面各處。四角對位記號、右上角小字、右邊直排標題、
+               留白中間一段短句、長方形底下一行說明、右下角座標 */
+            #deco {
+                position: fixed;
+                inset: 0;
+                z-index: 5;
+                pointer-events: none;
+                color: #6c7472;
+                font-family: var(--serif);
+            }
+            #deco p {
+                margin: 0;
+            }
+            #deco > * {
+                position: absolute;
+            }
+            #deco .mark {
+                width: 10px;
+                height: 10px;
+                border: 0 solid rgba(108, 116, 114, 0.55);
+            }
+            #deco .mark.tl {
+                left: calc(var(--l) - 8px);
+                top: calc(var(--t) - 8px);
+                border-left-width: 1px;
+                border-top-width: 1px;
+            }
+            #deco .mark.tr {
+                left: calc(var(--l) + var(--w) - 2px);
+                top: calc(var(--t) - 8px);
+                border-right-width: 1px;
+                border-top-width: 1px;
+            }
+            #deco .mark.bl {
+                left: calc(var(--l) - 8px);
+                top: calc(var(--t) + var(--h) - 2px);
+                border-left-width: 1px;
+                border-bottom-width: 1px;
+            }
+            #deco .mark.br {
+                left: calc(var(--l) + var(--w) - 2px);
+                top: calc(var(--t) + var(--h) - 2px);
+                border-right-width: 1px;
+                border-bottom-width: 1px;
+            }
+            #deco .small {
+                font-family: var(--mono);
+                font-weight: 300;
+                font-size: 10px;
+                letter-spacing: 0.18em;
+                font-variant-numeric: tabular-nums;
+                opacity: 0.6;
+            }
+            #deco .kicker {
+                top: var(--t);
+                right: var(--t);
+                font-family: var(--serif);
+                font-size: 12px;
+                text-transform: uppercase;
+            }
+            #deco .title {
+                top: calc(var(--t) + 44px);
+                right: calc(var(--t) - 4px);
+                writing-mode: vertical-rl;
+                display: flex;
+                align-items: flex-start;
+                gap: 6px;
+            }
+            #deco h2 {
+                margin: 0;
+                font-weight: normal;
+                font-size: 1.9rem;
+                letter-spacing: 0.45em;
+                color: #3e4644;
+            }
+            #deco .en {
+                font-size: 14px;
+                font-style: italic;
+                letter-spacing: 0.15em;
+                opacity: 0.6;
+                padding-top: 4px;
+            }
+            #deco .line {
+                left: calc(var(--l) + var(--w) + var(--room) * 0.3);
+                top: 56%;
+                font-size: 14px;
+                line-height: 2.1;
+                letter-spacing: 0.08em;
+            }
+            #deco .caption {
+                left: var(--l);
+                top: calc(var(--t) + var(--h) + 14px);
+                width: var(--w);
+            }
+            #deco .bar {
+                position: relative;
+                height: 1px;
+                margin-bottom: 7px;
+                background: rgba(108, 116, 114, 0.22);
+            }
+            #deco .bar span {
+                position: absolute;
+                inset: 0;
+                background: rgba(62, 70, 68, 0.7);
+                transform-origin: left;
+                transform: scaleX(0);
+            }
+            #deco .row {
+                display: flex;
+                justify-content: space-between;
+                letter-spacing: 0.1em;
+            }
+            #deco .row b {
+                font-weight: normal;
+                opacity: 0.6;
+            }
+            #deco .geo {
+                right: var(--t);
+                bottom: var(--t);
+            }
+            #deco .foot {
+                display: none;
+            }
+            /* 右邊留白不夠時，只留角落的小字和底下那行 */
+            #deco.narrow .title,
+            #deco.narrow .line {
+                display: none;
+            }
+            /* 直拿：整個畫面就是長方形，只在最下面左右各留一點小字 */
+            #deco.tall > * {
+                display: none;
+            }
+            #deco.tall .foot {
+                display: block;
+                bottom: calc(18px + env(safe-area-inset-bottom));
+            }
+            #deco.tall .foot.left {
+                font-family: var(--serif);
+                font-size: 12px;
+                left: calc(18px + env(safe-area-inset-left));
+            }
+            #deco.tall .foot.right {
+                right: calc(18px + env(safe-area-inset-right));
             }
             /* 面板：像影片左上角那排參數，淺色、小字 */
             body .lil-gui.lil-root.autoPlace {
@@ -83,8 +252,29 @@
     </head>
     <body>
         <div id="stage"></div>
+        <div id="deco" class="tall" aria-hidden="true">
+            <i class="mark tl"></i><i class="mark tr"></i><i class="mark bl"></i><i class="mark br"></i>
+            <p class="kicker small">yuki — study nº 4</p>
+            <div class="title">
+                <h2>雪景球</h2>
+                <p class="en">snow globe</p>
+            </div>
+            <p class="line">過去的某一天，<br />關在一個透明的盒子裡，<br />一直下著雪。</p>
+            <div class="caption small">
+                <div class="bar"><span id="deco-bar"></span></div>
+                <div class="row">
+                    <span><b>A</b> <span id="deco-a">—</span> <b>→ B</b> <span id="deco-b">—</span></span>
+                    <span><span id="deco-tc">00:00</span> / 00:40 · lap <span id="deco-lap">01</span></span>
+                </div>
+            </div>
+            <p class="geo small" id="deco-geo">43°03′N 141°21′E · 札幌</p>
+            <p class="foot left small" id="deco-foot">雪景球</p>
+            <p class="foot right small"><span id="deco-tc2">00:00</span> / 00:40</p>
+        </div>
         <div id="entry">
+            <p class="kicker">yuki — study nº 4</p>
             <h1>雪景球</h1>
+            <hr />
             <p>點一下開始</p>
             <p>拖曳或傾斜手機轉著看・點兩下或搖一搖手機揚起雪</p>
         </div>

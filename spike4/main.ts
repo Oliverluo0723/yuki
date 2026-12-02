@@ -5,6 +5,11 @@
 // 不進作品本體，沒有測試。
 import GUI from 'lil-gui';
 import p5 from 'p5';
+import { clampDt, easeConditions } from '../src/snow/ease';
+import type { Mode, SnowConditions } from '../src/types';
+import { labelText } from '../src/ui/labelText';
+import { browserFetchJson, LiveWeather, liveConditions } from '../src/weather/live';
+import { PLACES } from '../src/weather/places';
 import { Music } from './music';
 import {
   BG_FRAG,
@@ -50,6 +55,8 @@ interface Pic {
   card: number[] | null;
   /** 多亮、多沒顏色的點要拿掉。超過 1 = 不拿 */
   cut: number;
+  /** 右邊說明裡寫的名字 */
+  label: string;
 }
 const PICS: Record<string, Pic> = {
   tree: {
@@ -60,6 +67,7 @@ const PICS: Record<string, Pic> = {
     cropTop: 0,
     card: [0.4185, 0.462, 0.6974, 0.7775],
     cut: 0.9,
+    label: 'tree.png',
   },
   '1588': {
     url: new URL('./1588.jpg', import.meta.url).href,
@@ -69,6 +77,7 @@ const PICS: Record<string, Pic> = {
     cropTop: 0.075,
     card: null,
     cut: 1.01, // 小熊是白的，不能拿掉白色
+    label: '1588.jpg',
   },
 };
 const ORDER = params.get('img') === 'tree' ? ['tree', '1588'] : ['1588', 'tree'];
@@ -161,6 +170,18 @@ let stir = 0;
 let t = Number(params.get('t')) || 0;
 /** 第幾圈：決定現在是哪兩張圖。關掉 loop 時停住，不會自己換圖 */
 let lap = Math.floor(t / LOOP);
+// ── 兩個模式：常雪（預設，雪量照面板）與札幌（雪量、風照札幌現在的天氣）──
+// 札幌模式沒下雪就沒有雪，讀不到天氣也沒有雪，絕不用模擬的雪補。?mode=sapporo 直接進札幌模式
+let mode: Mode = params.get('mode') === 'sapporo' ? 'live' : 'free';
+const live = new LiveWeather(browserFetchJson, PLACES, Date.now);
+const sapporo = { on: mode === 'live' };
+function setMode(m: Mode) {
+  mode = m;
+  sapporo.on = m === 'live';
+  snowCtl.enable(m === 'free');
+  // 一小時內切回來不用重抓；沒有可用的資料、或已滿 15 分鐘才重抓
+  if (m === 'live' && (live.due() || live.view().kind === 'unavailable')) live.refresh();
+}
 const gui = new GUI({ title: 'yuki / study 4', width: 220 });
 gui
   .add(ctl, 'auto')
@@ -180,7 +201,12 @@ gui
 gui.add(ctl, 'morph', 0, 1, 0.001).name('A → B').listen();
 gui.add(ctl, 'depth', 0, 1.2, 0.01).name('depth');
 gui.add(ctl, 'size', 0.6, 3, 0.05).name('grain size');
-gui.add(ctl, 'snow', 0, 1, 0.01).name('snow');
+gui
+  .add(sapporo, 'on')
+  .name('sapporo')
+  .onChange((on: boolean) => setMode(on ? 'live' : 'free'));
+const snowCtl = gui.add(ctl, 'snow', 0, 1, 0.01).name('snow');
+setMode(mode);
 gui.add(ctl, 'volume', 0, 1, 0.01).name('volume');
 gui.add(ctl, 'tone', 0, 1, 0.01).name('tone');
 gui.add(ctl, 'repeats', 0, 1, 0.01).name('repeats');
@@ -197,6 +223,56 @@ function placePanel(left: number, top: number) {
   // 加上安全區域：有瀏海的 iPhone 直拿時，面板才不會被狀態列擋住
   gui.domElement.style.left = `calc(${left + 12}px + env(safe-area-inset-left))`;
   gui.domElement.style.top = `calc(${top + 12}px + env(safe-area-inset-top))`;
+}
+
+// ── 裝飾：四角對位記號、散在留白各處的小字、長方形底下的名字和時間碼 ──
+const deco = document.getElementById('deco');
+const $ = (id: string) => document.getElementById(id);
+const decoA = $('deco-a');
+const decoB = $('deco-b');
+const decoBar = $('deco-bar');
+const decoTc = $('deco-tc');
+const decoTc2 = $('deco-tc2');
+const decoLap = $('deco-lap');
+const decoGeo = $('deco-geo');
+const decoFoot = $('deco-foot');
+const GEO = '43°03′N 141°21′E';
+let decoPlaced = '';
+let decoText = '';
+const mmss = (s: number) =>
+  `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function placeDeco(left: number, top: number, w: number, h: number, W: number, wide: boolean) {
+  if (!deco) return;
+  const key = `${left},${top},${w},${h},${W},${wide}`;
+  if (key === decoPlaced) return;
+  decoPlaced = key;
+  // 右邊留白太窄時，直排標題和短句不出現
+  const room = W - (left + w);
+  deco.classList.toggle('tall', !wide);
+  deco.classList.toggle('narrow', wide && room < 320);
+  const s = deco.style;
+  s.setProperty('--l', `${left}px`);
+  s.setProperty('--t', `${top}px`);
+  s.setProperty('--w', `${w}px`);
+  s.setProperty('--h', `${h}px`);
+  s.setProperty('--room', `${room}px`);
+}
+function updateDeco(a: Pic, b: Pic, morph: number, place: string) {
+  const s = ((t % LOOP) + LOOP) % LOOP;
+  if (decoBar) decoBar.style.transform = `scaleX(${(s / LOOP).toFixed(4)})`;
+  // 正在離開的那張慢慢變淡、正要成形的那張慢慢變濃
+  if (decoA) decoA.style.opacity = (1 - 0.65 * morph).toFixed(3);
+  if (decoB) decoB.style.opacity = (0.35 + 0.65 * morph).toFixed(3);
+  const text = `${a.label}|${b.label}|${mmss(s)}|${lap}|${place}`;
+  if (text === decoText) return;
+  decoText = text;
+  if (decoGeo) decoGeo.textContent = `${GEO} · ${place}`;
+  if (decoFoot) decoFoot.textContent = mode === 'live' ? place : '雪景球';
+  if (decoA) decoA.textContent = a.label;
+  if (decoB) decoB.textContent = b.label;
+  if (decoTc) decoTc.textContent = mmss(s);
+  if (decoTc2) decoTc2.textContent = mmss(s);
+  if (decoLap) decoLap.textContent = String((((lap % 99) + 99) % 99) + 1).padStart(2, '0');
 }
 
 // ── 視角：電腦拖曳；手機傾斜（點一下開始之後）；搖一搖揚起雪 ──
@@ -287,6 +363,11 @@ new p5((p: p5) => {
   /** 一直往前走的時間：雪、點在空中打轉用（關掉 loop 也繼續動） */
   let clock = 0;
   let frame = 0;
+  /** 札幌模式的雪量和風，慢慢追上天氣資料；常雪模式時沒有風 */
+  const calm: SnowConditions = { amount: 0, windX: 0, windY: 0, gust: 0, wetness: 0.5 };
+  let weather = calm;
+  /** 風累積下來的水平位移，跟 fall 一樣一直往前走，風變了也不會跳 */
+  const drift: [number, number] = [0, 0];
 
   p.setup = async () => {
     p.pixelDensity(Math.min(2, window.devicePixelRatio || 1));
@@ -344,6 +425,12 @@ new p5((p: p5) => {
     const A = pics[((lap % n) + n) % n];
     const B = pics[(((lap + 1) % n) + n) % n];
     if (ctl.auto) ctl.morph = track(MIX, t);
+    // 札幌模式：天氣 → 雪量和風
+    if (mode === 'live' && document.visibilityState === 'visible' && live.due()) live.refresh();
+    weather = easeConditions(weather, mode === 'live' ? liveConditions(live.view()) : calm, clampDt(dt));
+    // 盒子是關起來的，風只讓雪微微往下風處斜：落下速度的三成
+    drift[0] += dt * 0.05 * weather.windX * 0.3;
+    drift[1] += dt * 0.05 * weather.windY * 0.3;
     // 在空中的點有多少：雪和聲音跟著它
     const cloud = Math.sin(Math.PI * ctl.morph);
     music.update(t, cloud, stir, ctl);
@@ -370,6 +457,8 @@ new p5((p: p5) => {
     const ph = H - 2 * margin;
     const pw = wide ? ph * PANEL_ASPECT : W;
     placePanel(margin, margin);
+    placeDeco(margin, margin, pw, ph, W, wide);
+    updateDeco(A.pic, B.pic, ctl.morph, mode === 'live' ? labelText(mode, live.view()) : '札幌');
     const fy = 1 / Math.tan((FOV_V / 2) * RAD);
     // 長方形窄的時候退遠一點，讓盒子放得下
     const fit = Math.min(1, (pw / ph) * 1.25);
@@ -446,8 +535,10 @@ new p5((p: p5) => {
       p.model(quad);
     }
 
-    // 雪：全白的時候最多
-    const flakes = SNOW_MAX * clamp(ctl.snow * (0.35 + 0.65 * cloud) + 0.6 * stir, 0, 1);
+    // 雪：全白的時候最多。札幌模式的雪量照天氣；沒下雪時搖也搖不出雪
+    const amount = mode === 'live' ? weather.amount : ctl.snow;
+    const shaken = mode === 'live' ? Math.min(1, 3 * amount) : 1;
+    const flakes = SNOW_MAX * clamp(amount * (0.35 + 0.65 * cloud) + 0.6 * stir * shaken, 0, 1);
     p.shader(snow);
     camera(snow);
     snow.setUniform('uBox', BOX);
@@ -455,6 +546,7 @@ new p5((p: p5) => {
     snow.setUniform('uFall', fall);
     snow.setUniform('uStir', stir);
     snow.setUniform('uCount', flakes);
+    snow.setUniform('uDrift', drift);
     snow.setUniform('uFrame', frame);
     p.model(quad, SNOW_MAX);
 
