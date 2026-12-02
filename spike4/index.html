@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-Hant">
+    <head>
+        <meta charset="UTF-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no"
+        />
+        <title>Yuki 習作四：雪景球</title>
+        <style>
+            html,
+            body {
+                margin: 0;
+                height: 100%;
+                overflow: hidden;
+                background: #dde1df;
+                touch-action: none;
+                overscroll-behavior: none;
+                user-select: none;
+                -webkit-user-select: none;
+            }
+            #stage,
+            #stage canvas {
+                display: block;
+                width: 100%;
+                height: 100%;
+            }
+            #entry {
+                position: fixed;
+                inset: 0;
+                z-index: 10;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 10px;
+                background: #dde1df;
+                color: #5f6866;
+                font-family: Georgia, "Noto Serif TC", serif;
+                cursor: pointer;
+                transition: opacity 0.8s ease;
+            }
+            #entry.leaving {
+                opacity: 0;
+                pointer-events: none;
+            }
+            #entry h1 {
+                margin: 0;
+                font-weight: normal;
+                font-size: 1.6rem;
+                letter-spacing: 0.3em;
+                text-indent: 0.3em;
+                color: #3e4644;
+            }
+            #entry p {
+                margin: 0;
+                font-size: 0.85rem;
+                opacity: 0.7;
+            }
+            /* 面板：像影片左上角那排參數，淺色、小字 */
+            body .lil-gui.lil-root.autoPlace {
+                --background-color: rgba(240, 243, 242, 0.55);
+                --title-background-color: transparent;
+                --text-color: #6c7472;
+                --title-text-color: #6c7472;
+                --widget-color: rgba(200, 206, 204, 0.7);
+                --hover-color: rgba(190, 196, 194, 0.9);
+                --focus-color: rgba(180, 188, 186, 0.9);
+                --number-color: #6c7472;
+                --string-color: #6c7472;
+                --font-family: Georgia, "Noto Serif TC", serif;
+                --font-size: 10px;
+                --input-font-size: 10px;
+                --widget-height: 16px;
+                --row-height: 20px;
+                position: fixed;
+                top: calc(14px + env(safe-area-inset-top));
+                left: calc(14px + env(safe-area-inset-left));
+                right: auto;
+                box-shadow: none;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="stage"></div>
+        <div id="entry">
+            <h1>雪景球</h1>
+            <p>點一下開始</p>
+            <p>拖曳或傾斜手機轉著看・點兩下或搖一搖手機揚起雪</p>
+        </div>
+        <script type="module" src="./main.ts"></script>
+    </body>
+</html>

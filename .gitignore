@@ -2,3 +2,6 @@ node_modules
 dist
 .DS_Store
 .superpowers
+
+# 習作四的私人測試圖（限時動態截圖），只留在本機
+spike4/1588.jpg
