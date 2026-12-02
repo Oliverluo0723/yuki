@@ -42,7 +42,7 @@ const norm = (v: V3): V3 => {
 };
 
 const params = new URLSearchParams(location.search);
-/** 測試用的圖，輪流出現。網址 ?img=tree 從樹開始，預設從 1588 開始 */
+/** 測試用的圖，輪流出現。網址 ?img=roses 從那張開始，預設從 1588 開始 */
 interface Pic {
   url: string;
   /** Depth Anything V2 事先估好的深度（白 = 近），已經照 cropTop 裁過 */
@@ -79,8 +79,42 @@ const PICS: Record<string, Pic> = {
     cut: 1.01, // 小熊是白的，不能拿掉白色
     label: '1588.jpg',
   },
+  roses: {
+    url: new URL('./roses.jpg', import.meta.url).href,
+    depthUrl: new URL('./roses.depth.png', import.meta.url).href,
+    w: 1320,
+    h: 2247,
+    cropTop: 0,
+    card: null,
+    cut: 1.01, // 花是白的，不能拿掉白色
+    label: 'roses.jpg',
+  },
+  sign: {
+    url: new URL('./sign.jpg', import.meta.url).href,
+    depthUrl: new URL('./sign.depth.png', import.meta.url).href,
+    w: 1728,
+    h: 2204,
+    cropTop: 0,
+    // 站牌的牌面：深度圖裡它本來就在最前面，另外畫成清楚的一張，字才讀得出來
+    card: [0.29, 0.472, 0.752, 0.743],
+    cut: 1.01, // 牌面和雲是白的
+    label: 'sign.jpg',
+  },
+  rabbit: {
+    url: new URL('./rabbit.jpg', import.meta.url).href,
+    depthUrl: new URL('./rabbit.depth.png', import.meta.url).href,
+    w: 1170,
+    h: 2080,
+    cropTop: 0,
+    card: null,
+    cut: 1.01, // 兔子是白的
+    label: 'rabbit.jpg',
+  },
 };
-const ORDER = params.get('img') === 'tree' ? ['tree', '1588'] : ['1588', 'tree'];
+/** 出現的順序；?img= 指定的那張排到最前面，後面的照原本的順序接下去 */
+const NAMES = ['1588', 'roses', 'sign', 'rabbit', 'tree'];
+const first = Math.max(0, NAMES.indexOf(params.get('img') ?? ''));
+const ORDER = [...NAMES.slice(first), ...NAMES.slice(0, first)];
 /** 盒子的半邊長 */
 const BOX: V3 = [0.46, 0.32, 0.6];
 const GRID_W = Number(params.get('grid')) || 300;
@@ -102,7 +136,7 @@ interface Loaded {
 const SNOW_MAX = 6000;
 const FOV_V = 38;
 
-// ── 一個循環 40 秒：A 停著 → 一塊一塊飛起來、在盒子裡繞、落下變成 B → B 停著。下一圈 B → A ──
+// ── 一個循環 40 秒：A 停著 → 一塊一塊飛起來、在盒子裡繞、落下變成 B → B 停著。下一圈 B → 下一張 ──
 const LOOP = 40;
 const MIX = [
   [0, 0],
@@ -419,7 +453,7 @@ new p5((p: p5) => {
     stir *= Math.exp(-dt / 2.8);
     // 搖得厲害時雪往上揚，之後慢慢落回
     fall += dt * 0.05 * (1 - 2.4 * stir);
-    // 現在是哪兩張：每一圈換一次方向（A → B，下一圈 B → A）
+    // 現在是哪兩張：每一圈往下一張走（A → B，下一圈 B → C，最後一張接回第一張）
     if (ctl.auto) lap = Math.floor(t / LOOP);
     const n = pics.length;
     const A = pics[((lap % n) + n) % n];
