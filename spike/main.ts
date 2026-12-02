@@ -6,7 +6,7 @@ import p5 from 'p5';
 import { requestOrientation } from '../src/input/orientation';
 import { keepAwake } from '../src/input/wakeLock';
 import { noise1 } from '../src/noise1';
-import { createField, type Flake, flakeRadius, isNear, stepField } from '../src/snow/field';
+import { createField, type Flake, flakeRadius, isNear, stepField } from './field';
 
 type V3 = [number, number, number];
 type RGB = [number, number, number];

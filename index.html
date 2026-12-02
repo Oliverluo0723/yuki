@@ -2,129 +2,110 @@
 <html lang="zh-Hant">
   <head>
     <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Yuki</title>
     <style>
       html,
       body {
         margin: 0;
-        height: 100%;
-        overflow: hidden;
-        background: #0b0f17;
-        touch-action: none;
-        overscroll-behavior: none;
-        user-select: none;
-        -webkit-user-select: none;
-      }
-      #stage,
-      #stage canvas {
-        display: block;
-        width: 100%;
-        height: 100%;
-      }
-
-      /* 入口：點一下開始 */
-      #entry {
-        position: fixed;
-        inset: 0;
-        z-index: 10;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 14px;
-        padding: 24px;
-        box-sizing: border-box;
+        min-height: 100%;
         background: #0b0f17;
         color: #c9cfd6;
         font-family: Georgia, 'Noto Serif TC', serif;
-        text-align: center;
-        cursor: pointer;
-        opacity: 1;
-        transition: opacity 0.8s ease;
       }
-      #entry.leaving {
-        opacity: 0;
-        pointer-events: none;
+      main {
+        max-width: 34rem;
+        margin: 0 auto;
+        padding: calc(14vh + env(safe-area-inset-top)) 24px calc(48px + env(safe-area-inset-bottom));
       }
-      .entry-title {
-        margin: 0 0 6px;
+      h1 {
+        margin: 0 0 8px;
         font-weight: normal;
         font-size: 2rem;
         letter-spacing: 0.3em;
-        text-indent: 0.3em;
         color: #f2f5fa;
       }
-      .entry-line {
-        margin: 0;
-        font-size: 1rem;
-      }
-      .entry-start {
-        margin: 28px 0 0;
+      .lead {
+        margin: 0 0 48px;
         font-size: 0.95rem;
-        color: #f2f5fa;
-        opacity: 0.8;
+        opacity: 0.7;
       }
-      .entry-small {
+      ol {
+        list-style: none;
         margin: 0;
-        font-size: 0.78rem;
-        opacity: 0.55;
-        word-break: break-all;
+        padding: 0;
       }
-      .entry-start + .entry-small {
-        margin-top: 20px;
+      li + li {
+        margin-top: 4px;
       }
-      .entry-credit {
-        position: absolute;
-        bottom: calc(18px + env(safe-area-inset-bottom));
-        font-size: 0.72rem;
+      a {
+        display: block;
+        padding: 16px 0;
+        border-top: 1px solid rgba(242, 245, 250, 0.1);
         color: inherit;
-        opacity: 0.45;
-      }
-
-      /* 右下角的模式標籤：畫面上唯一的常駐介面 */
-      #label {
-        position: fixed;
-        right: env(safe-area-inset-right);
-        bottom: env(safe-area-inset-bottom);
-        z-index: 5;
-        padding: 16px;
-        border: 0;
-        background: none;
-        color: #f2f5fa;
-        mix-blend-mode: difference;
-        font: 12px Georgia, 'Noto Serif TC', serif;
-        letter-spacing: 0.05em;
-        opacity: 0.45;
-        cursor: pointer;
+        text-decoration: none;
         -webkit-tap-highlight-color: transparent;
       }
-
-      #notice {
-        position: fixed;
-        left: 0;
-        right: 0;
-        bottom: calc(56px + env(safe-area-inset-bottom));
-        z-index: 5;
-        padding: 0 24px;
-        text-align: center;
-        color: #f2f5fa;
-        mix-blend-mode: difference;
-        font: 12px Georgia, 'Noto Serif TC', serif;
-        opacity: 0.6;
-        transition: opacity 1s ease;
-        pointer-events: none;
+      a:hover .name,
+      a:focus-visible .name {
+        color: #ffc882;
       }
-      #notice.leaving {
-        opacity: 0;
+      .name {
+        display: block;
+        font-size: 1.05rem;
+        color: #f2f5fa;
+        transition: color 0.3s ease;
+      }
+      .note {
+        display: block;
+        margin-top: 4px;
+        font-size: 0.82rem;
+        line-height: 1.6;
+        opacity: 0.6;
+      }
+      .tag {
+        margin-left: 8px;
+        font-size: 0.72rem;
+        opacity: 0.55;
       }
     </style>
   </head>
   <body>
-    <div id="stage"></div>
-    <script type="module" src="/src/main.ts"></script>
+    <main>
+      <h1>Yuki</h1>
+      <p class="lead">一件握在手裡看的雪。這裡可以分別進每一個版本。</p>
+      <ol>
+        <li>
+          <a href="./window/">
+            <span class="name">第二版：一扇窗、一盞燈<span class="tag">目前的作品</span></span>
+            <span class="note">札幌夜裡的一盞燈和雪。手機是窗，轉向哪裡就看到哪裡。</span>
+          </a>
+        </li>
+        <li>
+          <a href="./spike/">
+            <span class="name">習作一：路燈下的雪</span>
+            <span class="note">同一盞路燈，兩種畫法：甲是平面落下的雪加上光，乙是立體空間裡的雪。</span>
+          </a>
+        </li>
+        <li>
+          <a href="./spike2/">
+            <span class="name">習作二：札幌的小路</span>
+            <span class="note">用 p5 搭出柵欄、路燈、房子和車，再加上雪。</span>
+          </a>
+        </li>
+        <li>
+          <a href="./spike3/">
+            <span class="name">習作三：黑暗裡該有什麼</span>
+            <span class="note">天空的微光、雪地、遠處的光，左下角三個開關各自打開看看。</span>
+          </a>
+        </li>
+        <li>
+          <a href="./spike4/">
+            <span class="name">習作四：雪景球</span>
+            <span class="note">過去的圖變成立體的點，關在壓克力盒裡下雪，同一批點在兩張圖之間重組。</span>
+          </a>
+        </li>
+      </ol>
+    </main>
   </body>
 </html>
