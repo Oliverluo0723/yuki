@@ -17,7 +17,8 @@
             /* 字：英文用 Cormorant Garamond，中文落到霞鶩文楷，數字和座標用等寬 */
             :root {
                 --serif: "Cormorant Garamond", "LXGW WenKai TC", Georgia, serif;
-                --mono: "IBM Plex Mono", "LXGW WenKai TC", ui-monospace, monospace;
+                --mono:
+                    "IBM Plex Mono", "LXGW WenKai TC", ui-monospace, monospace;
             }
             html,
             body {
@@ -253,23 +254,31 @@
     <body>
         <div id="stage"></div>
         <div id="deco" class="tall" aria-hidden="true">
-            <i class="mark tl"></i><i class="mark tr"></i><i class="mark bl"></i><i class="mark br"></i>
+            <i class="mark tl"></i><i class="mark tr"></i><i class="mark bl"></i
+            ><i class="mark br"></i>
             <p class="kicker small">yuki — study nº 4</p>
             <div class="title">
                 <h2>雪景球</h2>
                 <p class="en">snow globe</p>
             </div>
-            <p class="line">過去的某一天，<br />關在一個透明的盒子裡，<br />一直下著雪。</p>
             <div class="caption small">
                 <div class="bar"><span id="deco-bar"></span></div>
                 <div class="row">
-                    <span><b>A</b> <span id="deco-a">—</span> <b>→ B</b> <span id="deco-b">—</span></span>
-                    <span><span id="deco-tc">00:00</span> / 00:40 · lap <span id="deco-lap">01</span></span>
+                    <span
+                        ><b>A</b> <span id="deco-a">—</span> <b>→ B</b>
+                        <span id="deco-b">—</span></span
+                    >
+                    <span
+                        ><span id="deco-tc">00:00</span> / 00:40 · lap
+                        <span id="deco-lap">01</span></span
+                    >
                 </div>
             </div>
             <p class="geo small" id="deco-geo">43°03′N 141°21′E · 札幌</p>
             <p class="foot left small" id="deco-foot">雪景球</p>
-            <p class="foot right small"><span id="deco-tc2">00:00</span> / 00:40</p>
+            <p class="foot right small">
+                <span id="deco-tc2">00:00</span> / 00:40
+            </p>
         </div>
         <div id="entry">
             <p class="kicker">yuki — study nº 4</p>
