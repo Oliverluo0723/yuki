@@ -144,10 +144,10 @@ const MIX = [
   [32, 1],
   [40, 1],
 ] as const;
-/** 相機不推近也不拉遠，只是很慢地、不停頓地繞著盒子轉 */
+/** 相機不推近也不拉遠，只是很慢地、不停頓地左右繞著盒子轉；高度固定，不上下轉 */
 const DIST = 2.15;
+const PITCH = 15;
 const orbitYaw = (t: number) => -4 + 22 * Math.sin((2 * Math.PI * t) / LOOP);
-const orbitPitch = (t: number) => 15 + 7 * Math.sin((2 * Math.PI * t) / (LOOP * 1.6) + 1);
 /** track(MIX, s) = m 的反函數（只看重組那一段，二分搜尋） */
 function timeForMix(m: number): number {
   const t0: number = MIX[1][0];
@@ -194,9 +194,7 @@ const ctl = {
   front: () => {
     tilt0 = null;
     tiltYaw = 0;
-    tiltPitch = 0;
     dragYaw = 0;
-    dragPitch = 0;
   },
 };
 let stir = 0;
@@ -225,11 +223,9 @@ gui
       // 從目前 A → B 的位置接著走：找這一圈裡 morph 一樣的時間
       t = lap * LOOP + timeForMix(ctl.morph);
       dragYaw -= orbitYaw(t);
-      dragPitch -= orbitPitch(t) - 14;
     } else {
       // 自動的繞行併進拖曳裡，畫面停在原地不跳
       dragYaw += orbitYaw(t);
-      dragPitch += orbitPitch(t) - 14;
     }
   });
 gui.add(ctl, 'morph', 0, 1, 0.001).name('A → B').listen();
@@ -311,10 +307,8 @@ function updateDeco(a: Pic, b: Pic, morph: number, place: string) {
 
 // ── 視角：電腦拖曳；手機傾斜（點一下開始之後）；搖一搖揚起雪 ──
 let dragYaw = 0;
-let dragPitch = 0;
 let tiltYaw = 0;
-let tiltPitch = 0;
-let tilt0: { x: number; y: number; angle: number } | null = null;
+let tilt0: { x: number; angle: number } | null = null;
 let dragging: { x: number; y: number } | null = null;
 
 const stage = document.getElementById('stage');
@@ -326,7 +320,6 @@ stage.addEventListener('pointerdown', (e) => {
 stage.addEventListener('pointermove', (e) => {
   if (!dragging) return;
   dragYaw += (e.clientX - dragging.x) * 0.25;
-  dragPitch = clamp(dragPitch + (e.clientY - dragging.y) * 0.2, -40, 50);
   dragging = { x: e.clientX, y: e.clientY };
 });
 const endDrag = () => {
@@ -340,24 +333,15 @@ stage.addEventListener('dblclick', () => {
 
 function onOrientation(e: DeviceOrientationEvent) {
   if (e.beta === null || e.gamma === null) return;
-  // 換成「從看的人來說」的左右傾（x）和前後傾（y）：橫拿時 beta、gamma 的角色對調
+  // 換成「從看的人來說」的左右傾（x）：橫拿時 beta、gamma 的角色對調。前後傾不用（不上下轉）
   const angle = screen.orientation?.angle ?? 0;
   let x = e.gamma;
-  let y = e.beta;
-  if (angle === 90) {
-    x = e.beta;
-    y = -e.gamma;
-  } else if (angle === 270) {
-    x = -e.beta;
-    y = e.gamma;
-  } else if (angle === 180) {
-    x = -e.gamma;
-    y = -e.beta;
-  }
+  if (angle === 90) x = e.beta;
+  else if (angle === 270) x = -e.beta;
+  else if (angle === 180) x = -e.gamma;
   // 畫面轉向時，當下的姿勢重新當作正面
-  if (!tilt0 || tilt0.angle !== angle) tilt0 = { x, y, angle };
+  if (!tilt0 || tilt0.angle !== angle) tilt0 = { x, angle };
   tiltYaw = clamp((x - tilt0.x) * 1.1, -60, 60);
-  tiltPitch = clamp((y - tilt0.y) * -0.7, -30, 40);
 }
 function onMotion(e: DeviceMotionEvent) {
   const a = e.acceleration;
@@ -469,10 +453,10 @@ new p5((p: p5) => {
     const cloud = Math.sin(Math.PI * ctl.morph);
     music.update(t, cloud, stir, ctl);
 
-    // 相機：自動的慢鏡頭 + 拖曳 + 傾斜
+    // 相機：自動的慢鏡頭 + 拖曳 + 傾斜，都只有左右；高度固定
     const auto = ctl.auto;
     const yaw = ((auto ? orbitYaw(t) : 0) + dragYaw + tiltYaw) * RAD;
-    const pitch = clamp((auto ? orbitPitch(t) : 14) + dragPitch + tiltPitch, -45, 70) * RAD;
+    const pitch = PITCH * RAD;
     const dist = DIST;
     const eye: V3 = [
       -Math.sin(yaw) * Math.cos(pitch) * dist,
